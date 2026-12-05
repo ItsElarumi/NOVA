@@ -1,0 +1,16 @@
+{
+    "name": "NOVA",
+    "version": "0.1.0",
+    "creator": "Elarumi",
+    "github": "https://github.com/ItsElarumi",
+    "environment": "Termux",
+    "modules": [
+        "core",
+        "terminal",
+        "security",
+        "network",
+        "cloud",
+        "api",
+        "web"
+    ]
+}
