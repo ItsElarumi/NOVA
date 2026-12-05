@@ -28,3 +28,29 @@ class NovaTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+class NovaMonitorTests(unittest.TestCase):
+
+    def test_monitor_snapshot(self):
+        from core.monitor import snapshot
+
+        data = snapshot()
+
+        self.assertIn("memory", data)
+        self.assertIn("storage", data)
+        self.assertIn("cpu", data)
+
+    def test_storage(self):
+        from core.monitor import storage_info
+
+        data = storage_info()
+
+        self.assertGreater(data["total"], 0)
+        self.assertGreaterEqual(data["percent"], 0)
+
+    def test_github_module(self):
+        from core.github import status
+
+        data = status()
+
+        self.assertIn("success", data)

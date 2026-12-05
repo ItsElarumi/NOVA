@@ -1,68 +1,156 @@
 import os
-import sys
+import shlex
+
 from core.engine import status, get_modules
+from core.monitor import display
+from core.github import (
+    status as git_status,
+    pull as git_pull,
+    push as git_push,
+    log as git_log,
+    remotes as git_remotes,
+    branches as git_branches
+)
 
 CYAN = "\033[96m"
 BLUE = "\033[94m"
 GREEN = "\033[92m"
 RED = "\033[91m"
-WHITE = "\033[97m"
 RESET = "\033[0m"
+WHITE = "\033[97m"
 
 def header():
     print(f"""
 {CYAN}╔══════════════════════════════════════════╗
 ║              NOVA TERMINAL               ║
-║        Independent Technology OS         ║
+║         BEYOND CONVENTIONAL TECH         ║
 ╚══════════════════════════════════════════╝{RESET}
 """)
 
+def result(data):
+    if data["output"]:
+        print(data["output"])
+
+    if data["error"]:
+        print(f"{RED}{data['error']}{RESET}")
+
+    if data["success"]:
+        print(f"{GREEN}Operation completed.{RESET}")
+
 def show_status():
     data = status()
-    system = data["system"]
-    github = data["github"]
-
-    print(f"\n{CYAN}SYSTEM INFORMATION{RESET}")
-    print(f"Platform:      {system['platform']}")
-    print(f"Architecture:  {system['architecture']}")
-    print(f"Python:        {system['python']}")
-    print(f"Device:        {system['device']}")
-
-    print(f"\n{CYAN}GITHUB CONNECTION{RESET}")
-
-    if github["initialized"]:
-        print(f"{GREEN}Git repository detected{RESET}")
-        print(f"Branch: {github['branch']}")
-        print(f"Remote: {github['remote'] or 'Not configured'}")
-    else:
-        print(f"{RED}Git repository not initialised{RESET}")
-
-    print(f"\n{CYAN}MODULES{RESET}")
-    for module in data["modules"]:
-        print(f"  {GREEN}●{RESET} {module}")
+    print(f"\n{CYAN}NOVA SYSTEM STATUS{RESET}")
+    print(f"Platform: {data['system']['platform']}")
+    print(f"Architecture: {data['system']['architecture']}")
+    print(f"Python: {data['system']['python']}")
+    print(f"Git initialized: {data['github']['initialized']}")
+    print(f"Modules detected: {len(data['modules'])}")
 
 def help_menu():
     print(f"""
-{CYAN}AVAILABLE COMMANDS{RESET}
+{CYAN}NOVA COMMAND CENTRE{RESET}
 
-  help       Display commands
-  status     System diagnostics
-  modules    List installed modules
-  github     GitHub connection status
-  clear      Clear terminal
-  version    Display version
-  about      About NOVA
-  exit       Shut down NOVA
+SYSTEM
+  help          Show commands
+  status        System status
+  monitor       Live device diagnostics
+  modules       List modules
+  health        Check NOVA modules
+  version       Show version
+  about         About NOVA
+
+GITHUB
+  git status    Repository status
+  git push      Push commits
+  git pull      Pull latest changes
+  git log       Recent commits
+  git remotes   Show remote repositories
+  git branches  Show branches
+
+INTERFACE
+  clear         Clear terminal
+  exit          Shut down NOVA
 """)
+
+def github_command(args):
+    if len(args) != 1:
+        print("Usage: git status|push|pull|log|remotes|branches")
+        return
+
+    action = args[0]
+
+    operations = {
+        "status": git_status,
+        "push": git_push,
+        "pull": git_pull,
+        "log": git_log,
+        "remotes": git_remotes,
+        "branches": git_branches
+    }
+
+    if action not in operations:
+        print(f"{RED}Unknown Git operation.{RESET}")
+        return
+
+    if action == "push":
+        confirm = input("Push local commits to GitHub? (y/n): ")
+        if confirm.strip().lower() != "y":
+            print("Cancelled.")
+            return
+
+    if action == "pull":
+        confirm = input("Pull remote changes? (y/n): ")
+        if confirm.strip().lower() != "y":
+            print("Cancelled.")
+            return
+
+    result(operations[action]())
+
+def health():
+    print(f"\n{CYAN}NOVA MODULE HEALTH{RESET}")
+
+    required = [
+        "boot",
+        "core",
+        "terminal",
+        "config",
+        "security",
+        "network",
+        "cloud",
+        "api",
+        "web"
+    ]
+
+    for module in required:
+        path = os.path.join(os.path.dirname(__file__), "..", module)
+
+        if os.path.isdir(path):
+            print(f"{GREEN}[AVAILABLE]{RESET} {module}")
+        else:
+            print(f"{RED}[MISSING]{RESET} {module}")
 
 def run():
     header()
-    print(f"{GREEN}NOVA terminal is ready.{RESET}")
+    print(f"{GREEN}NOVA operational interface ready.{RESET}")
     print("Type 'help' to see available commands.\n")
 
     while True:
         try:
-            command = input(f"{CYAN}NOVA{WHITE}@{CYAN}system {BLUE}~> {RESET}").strip().lower()
+            raw = input(
+                f"{CYAN}NOVA{WHITE}@{CYAN}system {BLUE}~> {RESET}"
+            ).strip()
+
+            if not raw:
+                continue
+
+            try:
+                parts = shlex.split(raw)
+            except ValueError as error:
+                print(f"{RED}Command parsing error: {error}{RESET}")
+                continue
+
+            command = parts[0].lower()
+            args = parts[1:]
 
             if command == "help":
                 help_menu()
@@ -70,19 +158,25 @@ def run():
             elif command == "status":
                 show_status()
 
+            elif command == "monitor":
+                display()
+
             elif command == "modules":
                 for module in get_modules():
-                    print(f"{GREEN}[ACTIVE]{RESET} {module}")
+                    print(f"{GREEN}[AVAILABLE]{RESET} {module}")
 
-            elif command == "github":
-                github = status()["github"]
-                print(github)
+            elif command == "health":
+                health()
+
+            elif command == "git":
+                github_command(args)
 
             elif command == "version":
-                print("NOVA version 0.1.0")
+                print("NOVA version 0.2.0")
 
             elif command == "about":
-                print("NOVA - A modular technology ecosystem.")
+                print("NOVA Systems")
+                print("Independent modular technology ecosystem.")
                 print("Created by Elarumi.")
 
             elif command == "clear":
@@ -90,17 +184,14 @@ def run():
                 header()
 
             elif command in ("exit", "quit"):
-                print(f"\n{CYAN}NOVA shutting down. Goodbye.{RESET}\n")
+                print(f"\n{CYAN}NOVA shutting down. Goodbye.{RESET}")
                 break
-
-            elif command == "":
-                continue
 
             else:
                 print(f"{RED}Unknown command: {command}{RESET}")
 
         except KeyboardInterrupt:
-            print(f"\n{CYAN}Use 'exit' to shut down NOVA.{RESET}")
+            print("\nUse 'exit' to shut down NOVA.")
 
 if __name__ == "__main__":
     run()
