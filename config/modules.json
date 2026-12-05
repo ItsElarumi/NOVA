@@ -1,0 +1,50 @@
+{
+    "boot": {
+        "version": "0.3.0",
+        "enabled": true,
+        "description": "Startup sequence and animation",
+        "critical": true
+    },
+    "core": {
+        "version": "0.3.0",
+        "enabled": true,
+        "description": "Core NOVA engine and system services",
+        "critical": true
+    },
+    "terminal": {
+        "version": "0.3.0",
+        "enabled": true,
+        "description": "Interactive command interface",
+        "critical": true
+    },
+    "security": {
+        "version": "0.3.0",
+        "enabled": true,
+        "description": "Security tools and services",
+        "critical": false
+    },
+    "network": {
+        "version": "0.3.0",
+        "enabled": true,
+        "description": "Network tools and services",
+        "critical": false
+    },
+    "cloud": {
+        "version": "0.3.0",
+        "enabled": true,
+        "description": "Cloud platform services",
+        "critical": false
+    },
+    "api": {
+        "version": "0.3.0",
+        "enabled": true,
+        "description": "API services and integrations",
+        "critical": false
+    },
+    "web": {
+        "version": "0.3.0",
+        "enabled": true,
+        "description": "Web platform services",
+        "critical": false
+    }
+}
